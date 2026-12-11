@@ -141,7 +141,10 @@ def save_data(df: pd.DataFrame) -> tuple[bool, str]:
         try:
             conn = _connection()
             conn.update(worksheet=WORKSHEET_NAME, data=df)
-            st.cache_resource.clear()
+            # Hasil baca sheet di-cache lewat st.cache_data (bukan cache_resource),
+            # jadi harus dibersihkan supaya halaman langsung menampilkan data terbaru
+            # dan simpanan berikutnya tidak memakai data lama.
+            st.cache_data.clear()
             return True, "Data berhasil disimpan ke Google Sheets."
         except Exception as e:
             return False, (
@@ -212,7 +215,7 @@ def save_announcements(df: pd.DataFrame) -> tuple[bool, str]:
         try:
             conn = _connection()
             conn.update(worksheet=WORKSHEET_NAME_PENGUMUMAN, data=df)
-            st.cache_resource.clear()
+            st.cache_data.clear()  # lihat catatan di save_data()
             return True, "Pengumuman berhasil disimpan ke Google Sheets."
         except Exception as e:
             return False, (

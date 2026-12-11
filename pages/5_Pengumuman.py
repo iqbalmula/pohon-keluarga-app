@@ -12,7 +12,14 @@ st.caption(
     "di keluarga besar kita."
 )
 
-df_p = sheets.load_announcements()
+pesan_flash = st.session_state.pop("pengumuman_flash", None)
+if pesan_flash:
+    st.success(pesan_flash)
+
+# Admin selalu membaca data segar: data inilah yang dipakai sebagai dasar saat
+# menyimpan, jadi tidak boleh dari cache lama (bisa memunculkan lagi data yang
+# sudah dihapus).
+df_p = sheets.load_announcements(force_refresh=auth.is_admin())
 df_m = sheets.load_data()
 nama_map = sheets.name_lookup(df_m)
 
@@ -149,11 +156,10 @@ with tab_tambah:
             df_baru = pd.concat([df_p, pd.DataFrame([data_baru])], ignore_index=True)
             ok, pesan = sheets.save_announcements(df_baru)
             if ok:
-                st.success(f"{pesan} ({new_id})")
+                st.session_state["pengumuman_flash"] = f"{pesan} ({new_id})"
                 for k in list(st.session_state.keys()):
                     if k.startswith("tambah_"):
                         del st.session_state[k]
-                st.cache_resource.clear()
                 st.rerun()
             else:
                 st.error(pesan)
@@ -188,8 +194,7 @@ with tab_edit:
                     df_edit.at[idx, k] = v
                 ok, pesan = sheets.save_announcements(df_edit)
                 if ok:
-                    st.success(pesan)
-                    st.cache_resource.clear()
+                    st.session_state["pengumuman_flash"] = pesan
                     st.rerun()
                 else:
                     st.error(pesan)
@@ -208,13 +213,19 @@ with tab_hapus:
             format_func=lambda i: label_map.get(i, i),
             key="hapus_target_pengumuman",
         )
-        yakin = st.checkbox(f"Saya yakin ingin menghapus '{label_map.get(hapus_id, hapus_id)}'")
+        yakin = st.checkbox(
+            f"Saya yakin ingin menghapus '{label_map.get(hapus_id, hapus_id)}'", key="hapus_yakin"
+        )
+        if not yakin:
+            st.caption("Centang kotak di atas dulu untuk mengaktifkan tombol hapus.")
         if st.button("Hapus pengumuman ini", type="primary", disabled=not yakin):
+            judul_dihapus = label_map.get(hapus_id, hapus_id)
             df_hapus = df_p[df_p["id"] != hapus_id].copy()
             ok, pesan = sheets.save_announcements(df_hapus)
             if ok:
-                st.success(pesan)
-                st.cache_resource.clear()
+                st.session_state["pengumuman_flash"] = f"Pengumuman '{judul_dihapus}' sudah dihapus."
+                st.session_state.pop("hapus_yakin", None)
+                st.session_state.pop("hapus_target_pengumuman", None)
                 st.rerun()
             else:
                 st.error(pesan)

@@ -6,3 +6,8 @@ venv/
 .DS_Store
 .claude/
 semua.txt
+
+# Data sumber asli keluarga (nama asli) - jangan masuk repo public
+*.xlsx
+*.xls
+sumber/
