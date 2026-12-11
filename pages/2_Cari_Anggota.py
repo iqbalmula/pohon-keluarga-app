@@ -1,0 +1,58 @@
+import streamlit as st
+
+from utils import sheets
+
+st.set_page_config(page_title="Cari Anggota", page_icon="🔍", layout="wide")
+st.title("🔍 Cari Anggota Keluarga")
+
+df = sheets.load_data()
+
+if df.empty:
+    st.warning("Belum ada data anggota keluarga. Tambahkan lewat menu **Tambah / Edit Anggota**.")
+    st.stop()
+
+col_a, col_b, col_c = st.columns([2, 1, 1])
+with col_a:
+    kata_kunci = st.text_input("Cari berdasarkan nama", placeholder="mis. Wirjono, Andi, ...")
+with col_b:
+    cabang_list = sorted([c for c in df["cabang_keluarga"].unique() if c])
+    cabang_pilih = st.multiselect("Cabang keluarga", cabang_list)
+with col_c:
+    status_pilih = st.selectbox("Status", ["Semua", "Masih hidup", "Sudah wafat"])
+
+hasil = df.copy()
+if kata_kunci:
+    kk = kata_kunci.strip().lower()
+    hasil = hasil[
+        hasil["nama_lengkap"].str.lower().str.contains(kk)
+        | hasil["nama_panggilan"].str.lower().str.contains(kk)
+    ]
+if cabang_pilih:
+    hasil = hasil[hasil["cabang_keluarga"].isin(cabang_pilih)]
+if status_pilih == "Masih hidup":
+    hasil = hasil[hasil["tanggal_wafat"] == ""]
+elif status_pilih == "Sudah wafat":
+    hasil = hasil[hasil["tanggal_wafat"] != ""]
+
+st.caption(f"Ditemukan {len(hasil)} orang.")
+st.markdown("---")
+
+if hasil.empty:
+    st.info("Tidak ada anggota yang cocok. Coba ubah kata kunci atau filter.")
+else:
+    for _, row in hasil.sort_values("nama_lengkap").iterrows():
+        c1, c2, c3 = st.columns([1, 4, 1])
+        with c1:
+            st.image(sheets.photo_or_placeholder(row["foto_url"], row["nama_lengkap"]), width=64)
+        with c2:
+            nama = row["nama_lengkap"] or row["nama_panggilan"]
+            tahun = str(row["tanggal_lahir"])[:4] if row["tanggal_lahir"] else "?"
+            wafat = str(row["tanggal_wafat"])[:4] if row["tanggal_wafat"] else None
+            sub = f"{tahun}–{wafat}" if wafat else f"lahir {tahun}"
+            cabang = f" · {row['cabang_keluarga']}" if row["cabang_keluarga"] else ""
+            st.markdown(f"**{nama}**  \n{sub}{cabang}")
+        with c3:
+            if st.button("Lihat profil", key=f"lihat_{row['id']}", width="stretch"):
+                st.session_state["selected_id"] = row["id"]
+                st.switch_page("pages/3_Detail_Anggota.py")
+        st.divider()

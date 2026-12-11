@@ -1,0 +1,202 @@
+import pandas as pd
+import streamlit as st
+
+from utils import auth, sheets
+
+st.set_page_config(page_title="Tambah / Edit Anggota", page_icon="➕", layout="wide")
+st.title("➕ Tambah / Edit Anggota Keluarga")
+
+if not auth.login_widget():
+    st.info(
+        "Halaman ini butuh kata sandi admin (lihat sidebar kiri) supaya data keluarga "
+        "tidak sembarangan diubah orang lain. Minta kata sandinya ke pengelola website ini."
+    )
+    st.stop()
+
+df = sheets.load_data(force_refresh=True)
+nama_map = sheets.name_lookup(df)
+opsi_orang = [""] + df.sort_values("nama_lengkap")["id"].tolist()
+
+
+def form_anggota(existing: pd.Series | None, form_key: str):
+    """Form input data satu anggota. `existing` diisi kalau mode edit."""
+    e = existing if existing is not None else pd.Series({c: "" for c in sheets.COLUMNS})
+
+    nama_lengkap = st.text_input("Nama lengkap *", value=e["nama_lengkap"])
+    nama_panggilan = st.text_input("Nama panggilan", value=e["nama_panggilan"])
+
+    c1, c2 = st.columns(2)
+    with c1:
+        jk_opsi = ["", "L", "P"]
+        jk_default = e["jenis_kelamin"] if e["jenis_kelamin"] in jk_opsi else ""
+        jenis_kelamin = st.selectbox(
+            "Jenis kelamin",
+            jk_opsi,
+            index=jk_opsi.index(jk_default),
+            format_func=lambda v: {"": "-", "L": "Laki-laki", "P": "Perempuan"}[v],
+        )
+    with c2:
+        tempat_lahir = st.text_input("Tempat lahir", value=e["tempat_lahir"])
+
+    c3, c4 = st.columns(2)
+    with c3:
+        tanggal_lahir = st.text_input(
+            "Tanggal lahir (bebas format, mis. 1990-05-20 atau hanya '1990')",
+            value=e["tanggal_lahir"],
+        )
+    with c4:
+        sudah_wafat = st.checkbox("Sudah meninggal dunia", value=bool(e["tanggal_wafat"]))
+        tanggal_wafat = ""
+        if sudah_wafat:
+            tanggal_wafat = st.text_input("Tanggal wafat", value=e["tanggal_wafat"])
+
+    pekerjaan = st.text_input("Pekerjaan", value=e["pekerjaan"])
+    kontak = st.text_input("Kontak (no. HP / email, opsional)", value=e["kontak"])
+    foto_url = st.text_input(
+        "Tautan foto (opsional)",
+        value=e["foto_url"],
+        help=(
+            "Tempel tautan gambar publik, contoh: upload foto ke Google Drive/Google Photos, "
+            "lalu atur berbagi menjadi 'siapa saja yang punya tautan', dan salin tautannya di sini."
+        ),
+    )
+    cabang_default = e["cabang_keluarga"]
+    cabang_opsi = sorted({c for c in df["cabang_keluarga"].unique() if c} | ({cabang_default} if cabang_default else set()))
+    cabang_keluarga = st.text_input(
+        "Cabang keluarga (label bebas, mis. 'Trah Bambang')", value=cabang_default
+    )
+    if cabang_opsi:
+        st.caption("Label yang sudah ada: " + ", ".join(cabang_opsi))
+
+    cerita = st.text_area("Cerita / riwayat singkat (opsional)", value=e["cerita"], height=100)
+
+    st.markdown("**Hubungan keluarga**")
+    exclude_self = e["id"] if existing is not None else None
+    opsi_orang_lokal = [i for i in opsi_orang if i != exclude_self]
+
+    c5, c6 = st.columns(2)
+    with c5:
+        id_ayah = st.selectbox(
+            "Ayah",
+            opsi_orang_lokal,
+            index=opsi_orang_lokal.index(e["id_ayah"]) if e["id_ayah"] in opsi_orang_lokal else 0,
+            format_func=lambda i: "— Tidak diketahui —" if i == "" else nama_map.get(i, i),
+            key=f"{form_key}_ayah",
+        )
+    with c6:
+        id_ibu = st.selectbox(
+            "Ibu",
+            opsi_orang_lokal,
+            index=opsi_orang_lokal.index(e["id_ibu"]) if e["id_ibu"] in opsi_orang_lokal else 0,
+            format_func=lambda i: "— Tidak diketahui —" if i == "" else nama_map.get(i, i),
+            key=f"{form_key}_ibu",
+        )
+
+    pasangan_default = [s.strip() for s in str(e["id_pasangan"]).split(",") if s.strip()]
+    pasangan_ids = st.multiselect(
+        "Pasangan (bisa lebih dari satu)",
+        [i for i in opsi_orang_lokal if i],
+        default=[i for i in pasangan_default if i in opsi_orang_lokal],
+        format_func=lambda i: nama_map.get(i, i),
+        key=f"{form_key}_pasangan",
+    )
+
+    hasil = {
+        "nama_lengkap": nama_lengkap.strip(),
+        "nama_panggilan": nama_panggilan.strip(),
+        "jenis_kelamin": jenis_kelamin,
+        "tanggal_lahir": tanggal_lahir.strip(),
+        "tanggal_wafat": tanggal_wafat.strip(),
+        "tempat_lahir": tempat_lahir.strip(),
+        "pekerjaan": pekerjaan.strip(),
+        "foto_url": foto_url.strip(),
+        "cerita": cerita.strip(),
+        "id_ayah": id_ayah,
+        "id_ibu": id_ibu,
+        "id_pasangan": ",".join(pasangan_ids),
+        "cabang_keluarga": cabang_keluarga.strip(),
+        "kontak": kontak.strip(),
+    }
+    return hasil
+
+
+tab_tambah, tab_edit, tab_hapus = st.tabs(["➕ Tambah Anggota Baru", "✏️ Edit Anggota", "🗑️ Hapus Anggota"])
+
+with tab_tambah:
+    with st.form("form_tambah"):
+        data_baru = form_anggota(None, form_key="tambah")
+        simpan = st.form_submit_button("Simpan anggota baru", type="primary")
+    if simpan:
+        if not data_baru["nama_lengkap"]:
+            st.error("Nama lengkap wajib diisi.")
+        else:
+            new_id = sheets.next_id(df)
+            data_baru["id"] = new_id
+            df_baru = pd.concat([df, pd.DataFrame([data_baru])], ignore_index=True)
+            ok, pesan = sheets.save_data(df_baru)
+            if ok:
+                st.success(f"{pesan} ({data_baru['nama_lengkap']} ditambahkan sebagai {new_id})")
+                st.cache_resource.clear()
+                st.rerun()
+            else:
+                st.error(pesan)
+
+with tab_edit:
+    if df.empty:
+        st.info("Belum ada anggota untuk diedit.")
+    else:
+        target_id = st.selectbox(
+            "Pilih anggota yang ingin diedit",
+            df.sort_values("nama_lengkap")["id"].tolist(),
+            format_func=lambda i: nama_map.get(i, i),
+            key="edit_target",
+        )
+        existing_row = df[df["id"] == target_id].iloc[0]
+        with st.form("form_edit"):
+            data_edit = form_anggota(existing_row, form_key=f"edit_{target_id}")
+            simpan_edit = st.form_submit_button("Simpan perubahan", type="primary")
+        if simpan_edit:
+            if not data_edit["nama_lengkap"]:
+                st.error("Nama lengkap wajib diisi.")
+            else:
+                data_edit["id"] = target_id
+                df_edit = df.copy()
+                idx = df_edit.index[df_edit["id"] == target_id][0]
+                for k, v in data_edit.items():
+                    df_edit.at[idx, k] = v
+                ok, pesan = sheets.save_data(df_edit)
+                if ok:
+                    st.success(pesan)
+                    st.cache_resource.clear()
+                    st.rerun()
+                else:
+                    st.error(pesan)
+
+with tab_hapus:
+    if df.empty:
+        st.info("Belum ada anggota untuk dihapus.")
+    else:
+        hapus_id = st.selectbox(
+            "Pilih anggota yang ingin dihapus",
+            df.sort_values("nama_lengkap")["id"].tolist(),
+            format_func=lambda i: nama_map.get(i, i),
+            key="hapus_target",
+        )
+        anak_terdampak = df[(df["id_ayah"] == hapus_id) | (df["id_ibu"] == hapus_id)]
+        if not anak_terdampak.empty:
+            st.warning(
+                "⚠️ Orang ini tercatat sebagai ayah/ibu dari "
+                + ", ".join(nama_map.get(i, i) for i in anak_terdampak["id"])
+                + ". Menghapusnya TIDAK akan menghapus anak-anak tersebut, tapi tautan "
+                "ayah/ibu mereka ke orang ini akan menjadi tidak valid."
+            )
+        yakin = st.checkbox(f"Saya yakin ingin menghapus '{nama_map.get(hapus_id, hapus_id)}'")
+        if st.button("Hapus anggota ini", type="primary", disabled=not yakin):
+            df_hapus = df[df["id"] != hapus_id].copy()
+            ok, pesan = sheets.save_data(df_hapus)
+            if ok:
+                st.success(pesan)
+                st.cache_resource.clear()
+                st.rerun()
+            else:
+                st.error(pesan)

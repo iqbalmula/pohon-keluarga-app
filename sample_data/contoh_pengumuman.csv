@@ -1,0 +1,21 @@
+id,jenis,tanggal_acara,judul,isi,nama_terkait,id_terkait_anggota,lokasi,dibuat_pada
+PG0001,kelahiran,2014-08-08,Kelahiran Aditya Saputra,"Alhamdulillah, telah lahir dengan selamat ananda Aditya Saputra, pada 2014-08-08 di Solo.
+
+Semoga menjadi anak yang sholeh, sehat, dan menjadi kebanggaan keluarga. Aamiin.",Aditya Saputra,M0021,Solo,2014-08-09 08:00
+PG0002,kematian,2005-11-02,Wafatnya Slamet Wirjono,"Innalillahi wa inna ilaihi raji'un.
+
+Telah berpulang ke Rahmatullah, Slamet Wirjono, pada 2005-11-02 di Yogyakarta.
+
+Semoga amal ibadahnya diterima di sisi Allah SWT, segala khilaf dan dosanya diampuni, dan keluarga yang ditinggalkan diberikan kesabaran serta keikhlasan. Aamiin.",Slamet Wirjono,M0001,Yogyakarta,2005-11-02 10:00
+PG0003,pernikahan,2007-06-16,Pernikahan Andi Wirjono & Lina Kusuma,"Alhamdulillah, telah dilangsungkan akad nikah Andi Wirjono & Lina Kusuma, pada 2007-06-16 di Yogyakarta.
+
+Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Barakallahu laka wa baraka 'alaika.",Andi Wirjono & Lina Kusuma,"M0009,M0014",Yogyakarta,2007-06-01 09:00
+PG0004,haul,2015-06-15,Haul ke-5 Siti Aminah,"Mengenang wafatnya Siti Aminah, akan diselenggarakan acara Haul pada 2015-06-15 di Yogyakarta.
+
+Mari kita doakan bersama, semoga arwah beliau diterima di sisi Allah SWT dan mendapat tempat terbaik. Al-Fatihah.",Siti Aminah,M0002,Yogyakarta,2015-06-01 09:00
+PG0005,walimatus_safar,2019-05-10,Walimatus Safar Bambang Wirjono,"Dengan mengucap Bismillahirrahmanirrahim, Bambang Wirjono InsyaAllah akan menunaikan ibadah Haji.
+
+Acara Walimatus Safar akan diselenggarakan pada 2019-05-10 di Yogyakarta. Mohon doa restu dari seluruh keluarga, semoga menjadi haji yang mabrur.",Bambang Wirjono,M0003,Yogyakarta,2019-04-20 09:00
+PG0006,aqiqah,2010-12-16,Aqiqah Fajar Wirjono,"Dalam rangka mensyukuri nikmat kelahiran ananda Fajar Wirjono, akan diselenggarakan acara Aqiqah pada 2010-12-16 di Yogyakarta.
+
+Mohon doa restu dari seluruh keluarga, semoga menjadi anak yang sholeh dan berbakti kepada orang tua.",Fajar Wirjono,M0019,Yogyakarta,2010-12-05 09:00

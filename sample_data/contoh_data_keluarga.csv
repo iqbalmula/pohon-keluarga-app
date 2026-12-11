@@ -1,0 +1,22 @@
+id,nama_lengkap,nama_panggilan,jenis_kelamin,tanggal_lahir,tanggal_wafat,tempat_lahir,pekerjaan,foto_url,cerita,id_ayah,id_ibu,id_pasangan,cabang_keluarga,kontak
+M0001,Slamet Wirjono,Mbah Slamet,L,1930-04-12,2005-11-02,Yogyakarta,Petani,,Kakek buyut; merantau dari desa ke kota untuk membuka usaha kecil-kecilan.,,,M0002,Leluhur,
+M0002,Siti Aminah,Mbah Aminah,P,1935-01-20,2010-06-15,Yogyakarta,Ibu rumah tangga,,Dikenal sangat gemar memasak untuk acara keluarga besar.,,,M0001,Leluhur,
+M0003,Bambang Wirjono,Pak Bambang,L,1955-03-08,,Yogyakarta,Pensiunan guru,,,M0001,M0002,M0006,Trah Bambang,
+M0004,Siti Rahayu,Bu Rahayu,P,1958-07-19,,Yogyakarta,Wiraswasta,,,M0001,M0002,M0007,Trah Rahayu,
+M0005,Ahmad Wirjono,Pak Ahmad,L,1961-09-30,,Solo,Pegawai negeri,,,M0001,M0002,M0008,Trah Ahmad,
+M0006,Wati Sulastri,Bu Wati,P,1958-05-02,,Solo,Pensiunan guru,,,,,M0003,Trah Bambang,
+M0007,Joko Prasetyo,Pak Joko,L,1956-12-11,,Jakarta,Wiraswasta,,,,,M0004,Trah Rahayu,
+M0008,Farah Nuraini,Bu Farah,P,1963-02-27,,Solo,Dokter,,,,,M0005,Trah Ahmad,
+M0009,Andi Wirjono,Andi,L,1980-06-14,,Yogyakarta,Insinyur,,,M0003,M0006,M0014,Trah Bambang,andi.wirjono@example.com
+M0010,Budi Wirjono,Budi,L,1983-10-25,,Yogyakarta,Arsitek,,,M0003,M0006,M0015,Trah Bambang,
+M0011,Rina Prasetyo,Rina,P,1985-08-09,,Jakarta,Dosen,,,M0007,M0004,M0016,Trah Rahayu,
+M0012,Dewi Wirjono,Dewi,P,1988-04-03,,Solo,Apoteker,,,M0005,M0008,M0017,Trah Ahmad,
+M0013,Eko Wirjono,Eko,L,1991-01-17,,Solo,Programmer,,Masih lajang; suka fotografi keluarga.,M0005,M0008,,Trah Ahmad,eko.wirjono@example.com
+M0014,Lina Kusuma,Lina,P,1982-03-21,,Surabaya,Perawat,,,,,M0009,Trah Bambang,
+M0015,Maya Anggraini,Maya,P,1985-11-30,,Yogyakarta,Guru,,,,,M0010,Trah Bambang,
+M0016,Yusuf Hakim,Yusuf,L,1983-07-06,,Jakarta,Pengacara,,,,,M0011,Trah Rahayu,
+M0017,Rangga Saputra,Rangga,L,1987-09-15,,Solo,Wirausaha,,,,,M0012,Trah Ahmad,
+M0018,Putri Wirjono,Putri,P,2008-05-19,,Yogyakarta,Pelajar,,,M0009,M0014,,Trah Bambang,
+M0019,Fajar Wirjono,Fajar,L,2010-12-02,,Yogyakarta,Pelajar,,,M0010,M0015,,Trah Bambang,
+M0020,Nadia Hakim,Nadia,P,2012-02-14,,Jakarta,Pelajar,,,M0016,M0011,,Trah Rahayu,
+M0021,Aditya Saputra,Aditya,L,2014-08-08,,Solo,Pelajar,,,M0017,M0012,,Trah Ahmad,
