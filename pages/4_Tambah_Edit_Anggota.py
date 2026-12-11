@@ -129,6 +129,27 @@ def form_anggota(existing: pd.Series | None, form_key: str):
             key=k("ibu"),
         )
 
+    c7, c8 = st.columns(2)
+    with c7:
+        nama_ayah = st.text_input(
+            "Nama ayah (keterangan saja)",
+            value=e["nama_ayah"],
+            placeholder="mis. H. Abdullah",
+            key=k("nama_ayah"),
+        )
+    with c8:
+        nama_ibu = st.text_input(
+            "Nama ibu (keterangan saja)",
+            value=e["nama_ibu"],
+            placeholder="mis. Hj. Maryam",
+            key=k("nama_ibu"),
+        )
+    st.caption(
+        "ℹ️ Isi dua kolom di atas kalau ayah/ibu **tidak ada di daftar** (mis. orang tua "
+        "menantu). Namanya hanya ditampilkan sebagai keterangan di profil, **tidak masuk "
+        "bagan silsilah**."
+    )
+
     pasangan_default = sheets.split_ids(e["id_pasangan"])
     pasangan_ids = st.multiselect(
         "Pasangan (bisa lebih dari satu)",
@@ -155,6 +176,8 @@ def form_anggota(existing: pd.Series | None, form_key: str):
         "id_pasangan": ",".join(pasangan_ids),
         "cabang_keluarga": cabang_keluarga.strip(),
         "kontak": kontak.strip(),
+        "nama_ayah": nama_ayah.strip(),
+        "nama_ibu": nama_ibu.strip(),
     }
     return hasil
 

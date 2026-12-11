@@ -27,6 +27,9 @@ Skema kolom (satu baris = satu orang):
     id_pasangan     -> id pasangan, pisahkan dengan koma jika lebih dari satu
     cabang_keluarga -> label bebas untuk mengelompokkan cabang keluarga
     kontak          -> opsional, no. HP / email
+    nama_ayah       -> KETERANGAN saja: nama ayah yang tidak ada di silsilah
+    nama_ibu           (mis. orang tua menantu). Tidak dipakai bagan maupun
+                       pencarian hubungan; hanya tampil di profil & "bin/binti".
 
 Sheet kedua "Pengumuman" (kelahiran, kematian, pernikahan, haul, walimatus
 safar/haji, aqiqah) — satu baris = satu pengumuman:
@@ -69,6 +72,10 @@ COLUMNS = [
     "id_pasangan",
     "cabang_keluarga",
     "kontak",
+    # keterangan saja (bukan bagian silsilah), ditaruh di akhir supaya urutan
+    # kolom lama di sheet tidak bergeser
+    "nama_ayah",
+    "nama_ibu",
 ]
 
 # Isi kolom tanggal_wafat untuk anggota yang sudah wafat tapi tanggalnya lupa.
@@ -312,7 +319,9 @@ def name_lookup(df: pd.DataFrame) -> dict[str, str]:
     for r in rec:
         if hitung.get(out[r["id"]], 0) <= 1:
             continue
-        ortu = [nama[p] for p in (r["id_ayah"], r["id_ibu"]) if p in nama]
+        ortu = [nama[p] for p in (r["id_ayah"], r["id_ibu"]) if p in nama] or [
+            t.strip() for t in (r["nama_ayah"], r["nama_ibu"]) if str(t).strip()
+        ]
         pas = [nama[s] for s in split_ids(r["id_pasangan"]) if s in nama]
         if ortu:
             out[r["id"]] += " — anak " + " & ".join(ortu)
@@ -322,6 +331,14 @@ def name_lookup(df: pd.DataFrame) -> dict[str, str]:
             out[r["id"]] += " — " + r["cabang_keluarga"]
     hitung = pd.Series(list(out.values())).value_counts()
     return {i: (f"{lab} [{i}]" if hitung.get(lab, 0) > 1 else lab) for i, lab in out.items()}
+
+
+def nama_ortu(row, nama_by_id: dict[str, str]) -> tuple[str, str]:
+    """(nama ayah, nama ibu) untuk ditampilkan: dari silsilah kalau tercatat,
+    kalau tidak dari kolom keterangan nama_ayah / nama_ibu."""
+    ayah = nama_by_id.get(row["id_ayah"]) or str(row.get("nama_ayah", "") or "").strip()
+    ibu = nama_by_id.get(row["id_ibu"]) or str(row.get("nama_ibu", "") or "").strip()
+    return ayah, ibu
 
 
 def set_spouses(df: pd.DataFrame, pid: str, pasangan: list[str]) -> pd.DataFrame:

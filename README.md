@@ -46,7 +46,7 @@ contoh.
    ```
    id, nama_lengkap, nama_panggilan, jenis_kelamin, tanggal_lahir,
    tanggal_wafat, tempat_lahir, pekerjaan, foto_url, cerita,
-   id_ayah, id_ibu, id_pasangan, cabang_keluarga, kontak
+   id_ayah, id_ibu, id_pasangan, cabang_keluarga, kontak, nama_ayah, nama_ibu
    ```
 
    Tips: Anda bisa mengimpor `sample_data/contoh_data_keluarga.csv` (menu

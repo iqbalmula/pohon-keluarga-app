@@ -52,10 +52,11 @@ nama_by_id = {i: (nl or np_) for i, nl, np_ in zip(df["id"], df["nama_lengkap"],
 
 def dengan_bin(row) -> str:
     """'**Nama** bin/binti Ayah' supaya nasabnya jelas (mis. untuk doa/tahlil
-    almarhum/ah). 'anak dari' kalau jenis kelamin belum diisi; tidak ditambah
+    almarhum/ah); untuk menantu dipakai keterangan nama ayah. 'anak dari' kalau
+    jenis kelamin belum diisi; tidak ditambah
     kalau ayah belum tercatat atau namanya sudah memuat bin/binti."""
     nama = row["nama_lengkap"] or row["nama_panggilan"]
-    ayah = nama_by_id.get(row["id_ayah"], "")
+    ayah, _ = sheets.nama_ortu(row, nama_by_id)  # dari silsilah, atau keterangan nama_ayah
     if not ayah or re.search(r"\b(bin|binti)\b", nama, re.IGNORECASE):
         return f"**{nama}**"
     jk = str(row["jenis_kelamin"]).strip().upper()

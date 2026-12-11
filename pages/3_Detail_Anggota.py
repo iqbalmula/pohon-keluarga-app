@@ -67,10 +67,22 @@ def tombol_relasi(label: str, id_relasi: str, key: str):
         st.rerun()
 
 
+def keterangan_ortu(label: str, id_relasi: str, nama_teks: str) -> bool:
+    """Nama ayah/ibu yang tidak ada di silsilah (mis. orang tua menantu)."""
+    if (id_relasi and id_relasi in nama_map) or not str(nama_teks).strip():
+        return False
+    st.markdown(f"{label}: **{str(nama_teks).strip()}**")
+    return True
+
+
 c1, c2 = st.columns(2)
 with c1:
     tombol_relasi("👨 Ayah", row["id_ayah"], "ayah")
     tombol_relasi("👩 Ibu", row["id_ibu"], "ibu")
+    ada_ket = keterangan_ortu("👨 Ayah", row["id_ayah"], row["nama_ayah"])
+    ada_ket = keterangan_ortu("👩 Ibu", row["id_ibu"], row["nama_ibu"]) or ada_ket
+    if ada_ket:
+        st.caption("Nama orang tua di atas hanya keterangan (tidak tercatat di silsilah).")
 
 with c2:
     # pasangan dari kedua arah: yang dicatat orang ini, dan orang lain yang mencatat orang ini
