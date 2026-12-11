@@ -9,7 +9,8 @@ Dua mode:
    tanpa setup apa pun.
 
 Skema kolom (satu baris = satu orang):
-    id              -> kode unik, mis. M0001 (dibuat otomatis)
+    id              -> kode unik, dibuat otomatis melanjutkan pola yang sudah
+                       ada (mis. IML0853 -> IML0854; data demo memakai M0001)
     nama_lengkap    -> wajib diisi
     nama_panggilan  -> opsional
     jenis_kelamin   -> "L" atau "P"
@@ -39,6 +40,7 @@ safar/haji, aqiqah) — satu baris = satu pengumuman:
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -160,13 +162,22 @@ def save_data(df: pd.DataFrame) -> tuple[bool, str]:
 
 
 def next_id(df: pd.DataFrame) -> str:
-    nums = []
+    """ID anggota berikutnya, melanjutkan pola ID yang paling banyak dipakai
+    (mis. IML0853 -> IML0854, atau M0021 -> M0022 di data demo)."""
+    per_prefix: dict[str, list[tuple[int, int]]] = {}
     for v in df["id"]:
-        v = str(v).strip()
-        if v.startswith("M") and v[1:].isdigit():
-            nums.append(int(v[1:]))
-    n = (max(nums) + 1) if nums else 1
-    return f"M{n:04d}"
+        m = re.fullmatch(r"([A-Za-z]+)(\d+)", str(v).strip())
+        if m:
+            per_prefix.setdefault(m.group(1), []).append((int(m.group(2)), len(m.group(2))))
+    if not per_prefix:
+        return "M0001"
+    prefix = max(per_prefix, key=lambda p: len(per_prefix[p]))
+    width = max(w for _, w in per_prefix[prefix])
+    n = max(num for num, _ in per_prefix[prefix]) + 1
+    existing = {str(v).strip() for v in df["id"]}
+    while f"{prefix}{n:0{width}d}" in existing:
+        n += 1
+    return f"{prefix}{n:0{width}d}"
 
 
 def name_lookup(df: pd.DataFrame) -> dict[str, str]:
