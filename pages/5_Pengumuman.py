@@ -12,6 +12,23 @@ st.caption(
     "di keluarga besar kita."
 )
 
+# Batas kalender: bawaan Streamlit hanya 10 tahun ke belakang, padahal haul
+# bisa untuk wafat puluhan tahun lalu.
+TGL_MIN = date(1900, 1, 1)
+TGL_MAX = date(date.today().year + 10, 12, 31)
+
+
+def parse_tanggal(teks) -> date | None:
+    """Baca tanggal dari teks: 2019-03-14, 14/03/2019, 14-03-2019, 2019/03/14."""
+    teks = str(teks or "").strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d.%m.%Y"):
+        try:
+            return datetime.strptime(teks, fmt).date()
+        except ValueError:
+            pass
+    return None
+
+
 pesan_flash = st.session_state.pop("pengumuman_flash", None)
 if pesan_flash:
     st.success(pesan_flash)
@@ -19,7 +36,8 @@ if pesan_flash:
 # Admin selalu membaca data segar: data inilah yang dipakai sebagai dasar saat
 # menyimpan, jadi tidak boleh dari cache lama (bisa memunculkan lagi data yang
 # sudah dihapus).
-df_p = sheets.load_announcements(force_refresh=auth.is_admin())
+# strict (admin): kalau gagal dibaca, halaman berhenti alih-alih memakai data kosong.
+df_p = sheets.load_announcements(force_refresh=auth.is_admin(), strict=auth.is_admin())
 df_m = sheets.load_data()
 nama_map = sheets.name_lookup(df_m)
 
@@ -36,7 +54,7 @@ else:
     df_show = df_p.copy()
     if jenis_pilihan:
         df_show = df_show[df_show["jenis"].isin(jenis_pilihan)]
-    df_show["_tgl"] = pd.to_datetime(df_show["tanggal_acara"], errors="coerce")
+    df_show["_tgl"] = pd.to_datetime(df_show["tanggal_acara"].map(parse_tanggal), errors="coerce")
     df_show = df_show.sort_values("_tgl", ascending=False, na_position="last")
 
     st.caption(f"Menampilkan {len(df_show)} dari {len(df_p)} pengumuman.")
@@ -98,13 +116,16 @@ def form_pengumuman(existing: pd.Series | None, form_key: str):
             "Nama terkait *", value=e["nama_terkait"], placeholder="mis. Ahmad Wirjono", key=f"{form_key}_nama"
         )
     with c2:
-        tgl_default = date.today()
-        if e["tanggal_acara"]:
-            try:
-                tgl_default = datetime.strptime(str(e["tanggal_acara"]), "%Y-%m-%d").date()
-            except ValueError:
-                pass
-        tanggal_acara = st.date_input("Tanggal acara", value=tgl_default, key=f"{form_key}_tanggal")
+        tgl_default = parse_tanggal(e["tanggal_acara"]) or date.today()
+        tgl_default = min(max(tgl_default, TGL_MIN), TGL_MAX)
+        tanggal_acara = st.date_input(
+            "Tanggal acara",
+            value=tgl_default,
+            min_value=TGL_MIN,
+            max_value=TGL_MAX,
+            format="DD/MM/YYYY",
+            key=f"{form_key}_tanggal",
+        )
 
     c3, c4 = st.columns(2)
     with c3:
@@ -221,7 +242,7 @@ with tab_hapus:
         if st.button("Hapus pengumuman ini", type="primary", disabled=not yakin):
             judul_dihapus = label_map.get(hapus_id, hapus_id)
             df_hapus = df_p[df_p["id"] != hapus_id].copy()
-            ok, pesan = sheets.save_announcements(df_hapus)
+            ok, pesan = sheets.save_announcements(df_hapus, deleted_ids=[hapus_id])
             if ok:
                 st.session_state["pengumuman_flash"] = f"Pengumuman '{judul_dihapus}' sudah dihapus."
                 st.session_state.pop("hapus_yakin", None)

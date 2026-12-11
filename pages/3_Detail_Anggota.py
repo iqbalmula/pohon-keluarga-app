@@ -73,7 +73,12 @@ with c1:
     tombol_relasi("👩 Ibu", row["id_ibu"], "ibu")
 
 with c2:
-    pasangan_ids = [s.strip() for s in str(row["id_pasangan"]).split(",") if s.strip()]
+    # pasangan dari kedua arah: yang dicatat orang ini, dan orang lain yang mencatat orang ini
+    pasangan_ids = sheets.split_ids(row["id_pasangan"])
+    pasangan_ids += [
+        i for i, v in zip(df["id"], df["id_pasangan"])
+        if row["id"] in sheets.split_ids(v) and i not in pasangan_ids
+    ]
     for i, sp in enumerate(pasangan_ids):
         tombol_relasi("💍 Pasangan", sp, f"pasangan_{i}")
 

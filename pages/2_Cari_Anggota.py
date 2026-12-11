@@ -23,9 +23,10 @@ with col_c:
 hasil = df.copy()
 if kata_kunci:
     kk = kata_kunci.strip().lower()
+    # regex=False: tanda baca seperti ( ? + . dicari apa adanya, tidak bikin error
     hasil = hasil[
-        hasil["nama_lengkap"].str.lower().str.contains(kk)
-        | hasil["nama_panggilan"].str.lower().str.contains(kk)
+        hasil["nama_lengkap"].str.lower().str.contains(kk, regex=False)
+        | hasil["nama_panggilan"].str.lower().str.contains(kk, regex=False)
     ]
 if cabang_pilih:
     hasil = hasil[hasil["cabang_keluarga"].isin(cabang_pilih)]
@@ -46,8 +47,8 @@ else:
             st.image(sheets.photo_or_placeholder(row["foto_url"], row["nama_lengkap"]), width=64)
         with c2:
             nama = row["nama_lengkap"] or row["nama_panggilan"]
-            tahun = str(row["tanggal_lahir"])[:4] if row["tanggal_lahir"] else "?"
-            wafat = str(row["tanggal_wafat"])[:4] if row["tanggal_wafat"] else None
+            tahun = sheets.tahun_dari(row["tanggal_lahir"]) or "?"
+            wafat = (sheets.tahun_dari(row["tanggal_wafat"]) or "?") if row["tanggal_wafat"] else None
             sub = f"{tahun}–{wafat}" if wafat else f"lahir {tahun}"
             cabang = f" · {row['cabang_keluarga']}" if row["cabang_keluarga"] else ""
             st.markdown(f"**{nama}**  \n{sub}{cabang}")

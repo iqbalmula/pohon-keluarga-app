@@ -14,6 +14,8 @@ import textwrap
 
 import pandas as pd
 
+from utils.sheets import tahun_dari
+
 # ---------------------------------------------------------------------------
 # Perhitungan nomor generasi (dipakai untuk filter & metrik di sidebar).
 # ---------------------------------------------------------------------------
@@ -359,16 +361,23 @@ def build_chart(df: pd.DataFrame) -> dict:
     for b in boxes:
         rec = by_id[b["id"]]
         nama = rec["nama_lengkap"] or rec["nama_panggilan"] or b["id"]
-        thn_lahir = str(rec["tanggal_lahir"])[:4] if rec["tanggal_lahir"] else ""
-        thn_wafat = str(rec["tanggal_wafat"])[:4] if rec["tanggal_wafat"] else ""
+        # tahun diambil dari format tanggal apa pun (2019-03-14, 14/03/2019, ...)
+        thn_lahir = tahun_dari(rec["tanggal_lahir"])
+        thn_wafat = tahun_dari(rec["tanggal_wafat"])
+        sudah_wafat = bool(str(rec["tanggal_wafat"]).strip())
         n_pasangan = len(_split_ids(rec["id_pasangan"]))
         gender = str(rec["jenis_kelamin"]).strip().upper()
         if n_pasangan > 1:
             kata = "beristri" if gender.startswith("L") else ("bersuami" if gender.startswith("P") else "menikah dgn")
             subtitle = f"{kata} {n_pasangan}"
-        elif thn_wafat:
+        elif sudah_wafat:
             alm = "Alm." if gender.startswith("L") else ("Almh." if gender.startswith("P") else "Alm/Almh.")
-            subtitle = f"{alm} {thn_lahir}–{thn_wafat}" if thn_lahir else f"{alm}, w. {thn_wafat}"
+            if thn_lahir and thn_wafat:
+                subtitle = f"{alm} {thn_lahir}–{thn_wafat}"
+            elif thn_wafat:
+                subtitle = f"{alm}, w. {thn_wafat}"
+            else:
+                subtitle = alm
         elif thn_lahir:
             subtitle = f"lahir {thn_lahir}"
         else:
@@ -394,7 +403,7 @@ def build_chart(df: pd.DataFrame) -> dict:
                 "border": border,
                 "lines": _wrap_name(nama),
                 "subtitle": subtitle,
-                "wafat": bool(thn_wafat),
+                "wafat": sudah_wafat,
                 "tooltip": "\n".join(tooltip_lines),
                 "search": nama.lower(),
             }
