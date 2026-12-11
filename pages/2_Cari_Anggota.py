@@ -1,3 +1,5 @@
+import re
+
 import streamlit as st
 
 from utils import sheets
@@ -45,6 +47,21 @@ if st.session_state.get("cari_filter") != filter_sekarang:
 batas = st.session_state.get("cari_batas", PER_HALAMAN)
 
 tampil = hasil.sort_values("nama_lengkap").head(batas)
+nama_by_id = {i: (nl or np_) for i, nl, np_ in zip(df["id"], df["nama_lengkap"], df["nama_panggilan"])}
+
+
+def dengan_bin(row) -> str:
+    """'**Nama** bin/binti Ayah' supaya nasabnya jelas (mis. untuk doa/tahlil
+    almarhum/ah). 'anak dari' kalau jenis kelamin belum diisi; tidak ditambah
+    kalau ayah belum tercatat atau namanya sudah memuat bin/binti."""
+    nama = row["nama_lengkap"] or row["nama_panggilan"]
+    ayah = nama_by_id.get(row["id_ayah"], "")
+    if not ayah or re.search(r"\b(bin|binti)\b", nama, re.IGNORECASE):
+        return f"**{nama}**"
+    jk = str(row["jenis_kelamin"]).strip().upper()
+    kata = "bin" if jk.startswith("L") else ("binti" if jk.startswith("P") else "anak dari")
+    return f"**{nama}** {kata} {ayah}"
+
 keterangan = f"Ditemukan {len(hasil)} orang."
 if len(hasil) > len(tampil):
     keterangan += f" Ditampilkan {len(tampil)} dulu; ketik nama untuk mempersempit pencarian."
@@ -59,12 +76,20 @@ else:
         with c1:
             st.image(sheets.photo_or_placeholder(row["foto_url"], row["nama_lengkap"]), width=64)
         with c2:
-            nama = row["nama_lengkap"] or row["nama_panggilan"]
-            tahun = sheets.tahun_dari(row["tanggal_lahir"]) or "?"
-            wafat = (sheets.tahun_dari(row["tanggal_wafat"]) or "?") if row["tanggal_wafat"] else None
-            sub = f"{tahun}–{wafat}" if wafat else f"lahir {tahun}"
+            th_lahir = sheets.tahun_dari(row["tanggal_lahir"])
+            wafat_teks = row["tanggal_wafat"]
+            th_wafat = sheets.tahun_dari(wafat_teks)
+            lahir_dulu = f"lahir {th_lahir} · " if th_lahir else ""
+            if not wafat_teks:
+                sub = f"lahir {th_lahir or '?'}"
+            elif th_wafat and re.fullmatch(r"[\d\s/.\-]+", wafat_teks):  # tanggal biasa
+                sub = f"{th_lahir}–{th_wafat}" if th_lahir else f"wafat {th_wafat}"
+            elif wafat_teks == sheets.TANGGAL_WAFAT_LUPA:
+                sub = lahir_dulu + "sudah wafat"
+            else:  # perkiraan, mis. "sekitar 1990-an": tampilkan apa adanya
+                sub = lahir_dulu + f"wafat {wafat_teks}"
             cabang = f" · {row['cabang_keluarga']}" if row["cabang_keluarga"] else ""
-            st.markdown(f"**{nama}**  \n{sub}{cabang}")
+            st.markdown(f"{dengan_bin(row)}  \n{sub}{cabang}")
         with c3:
             if st.button("Lihat profil", key=f"lihat_{row['id']}", width="stretch"):
                 st.session_state["selected_id"] = row["id"]

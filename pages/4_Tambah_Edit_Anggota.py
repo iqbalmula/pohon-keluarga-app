@@ -67,14 +67,23 @@ def form_anggota(existing: pd.Series | None, form_key: str):
             key=k("lahir"),
         )
     with c4:
-        # Selalu ditampilkan (tanpa kotak centang): widget di dalam st.form tidak
-        # memicu rerun, jadi kolom yang baru muncul setelah dicentang tidak pernah
-        # tampil dan tanggalnya tersimpan kosong.
+        # Kolom & kotak centang selalu ditampilkan (tidak muncul-hilang): widget di
+        # dalam st.form tidak memicu rerun, jadi kolom yang baru muncul setelah
+        # dicentang tidak akan pernah tampil.
         tanggal_wafat = st.text_input(
             "Tanggal wafat (kosongkan jika masih hidup)",
             value=e["tanggal_wafat"],
-            placeholder="mis. 2019-03-14 atau hanya '2019'",
+            placeholder="mis. 14-03-2019, 2019, atau sekitar 1990-an",
+            help=(
+                "Boleh ditulis bebas: tanggal lengkap, tahunnya saja, atau perkiraan "
+                "(mis. 'sekitar 1990-an', 'sebelum 1980'). Kalau lupa sama sekali, "
+                "centang kotak di bawah."
+            ),
             key=k("wafat"),
+        )
+        wafat_lupa = st.checkbox(
+            "Sudah wafat, tapi tanggalnya lupa / tidak diketahui",
+            key=k("wafat_lupa"),
         )
 
     pekerjaan = st.text_input("Pekerjaan", value=e["pekerjaan"], key=k("pekerjaan"))
@@ -134,7 +143,9 @@ def form_anggota(existing: pd.Series | None, form_key: str):
         "nama_panggilan": nama_panggilan.strip(),
         "jenis_kelamin": jenis_kelamin,
         "tanggal_lahir": tanggal_lahir.strip(),
-        "tanggal_wafat": tanggal_wafat.strip(),
+        # Kolom ini juga penanda status: terisi = sudah wafat. Kalau tanggalnya lupa,
+        # disimpan teks TANGGAL_WAFAT_LUPA supaya tetap tercatat sudah wafat.
+        "tanggal_wafat": tanggal_wafat.strip() or (sheets.TANGGAL_WAFAT_LUPA if wafat_lupa else ""),
         "tempat_lahir": tempat_lahir.strip(),
         "pekerjaan": pekerjaan.strip(),
         "foto_url": foto_url.strip(),

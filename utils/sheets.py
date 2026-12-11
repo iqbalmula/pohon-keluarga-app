@@ -15,7 +15,9 @@ Skema kolom (satu baris = satu orang):
     nama_panggilan  -> opsional
     jenis_kelamin   -> "L" atau "P"
     tanggal_lahir   -> format bebas, disarankan YYYY-MM-DD
-    tanggal_wafat   -> kosongkan jika masih hidup
+    tanggal_wafat   -> kosongkan jika masih hidup; terisi = sudah wafat. Boleh
+                       teks bebas (tanggal, tahun saja, "sekitar 1990-an"), atau
+                       "Tidak diketahui" kalau tanggalnya lupa
     tempat_lahir    -> opsional
     pekerjaan       -> opsional
     foto_url        -> tautan gambar (mis. dari Google Drive/Google Photos)
@@ -68,6 +70,9 @@ COLUMNS = [
     "cabang_keluarga",
     "kontak",
 ]
+
+# Isi kolom tanggal_wafat untuk anggota yang sudah wafat tapi tanggalnya lupa.
+TANGGAL_WAFAT_LUPA = "Tidak diketahui"
 
 # --- Pengumuman keluarga (kelahiran, kematian, pernikahan, haul, dst.) ---
 SAMPLE_CSV_PENGUMUMAN = Path(__file__).resolve().parent.parent / "sample_data" / "contoh_pengumuman.csv"

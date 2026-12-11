@@ -376,6 +376,8 @@ def build_chart(df: pd.DataFrame) -> dict:
                 subtitle = f"{alm} {thn_lahir}–{thn_wafat}"
             elif thn_wafat:
                 subtitle = f"{alm}, w. {thn_wafat}"
+            elif thn_lahir:  # tanggal wafat lupa / tidak diketahui
+                subtitle = f"{alm}, l. {thn_lahir}"
             else:
                 subtitle = alm
         elif thn_lahir:
