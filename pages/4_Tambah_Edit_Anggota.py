@@ -214,13 +214,22 @@ with tab_hapus:
             key="hapus_target",
         )
         anak_terdampak = df[(df["id_ayah"] == hapus_id) | (df["id_ibu"] == hapus_id)]
-        if not anak_terdampak.empty:
-            st.warning(
-                "⚠️ Orang ini tercatat sebagai ayah/ibu dari "
-                + ", ".join(nama_map.get(i, i) for i in anak_terdampak["id"])
-                + ". Menghapusnya TIDAK akan menghapus anak-anak tersebut, tapi tautan "
-                "ayah/ibu mereka ke orang ini akan menjadi tidak valid."
-            )
+        pasangan_terdampak = [i for i, v in zip(df["id"], df["id_pasangan"]) if hapus_id in sheets.split_ids(v)]
+        if not anak_terdampak.empty or pasangan_terdampak:
+            bagian = []
+            if not anak_terdampak.empty:
+                bagian.append(
+                    "tercatat sebagai ayah/ibu dari "
+                    + ", ".join(nama_map.get(i, i) for i in anak_terdampak["id"])
+                    + " (anak-anaknya TIDAK ikut terhapus, hanya kolom ayah/ibunya yang dikosongkan)"
+                )
+            if pasangan_terdampak:
+                bagian.append(
+                    "tercatat sebagai pasangan dari "
+                    + ", ".join(nama_map.get(i, i) for i in pasangan_terdampak)
+                    + " (namanya dilepas dari daftar pasangan mereka)"
+                )
+            st.warning("⚠️ Orang ini " + "; dan ".join(bagian) + ".")
         # key ikut nama orang & versi: centang tidak terbawa ke orang lain / setelah menghapus
         yakin = st.checkbox(
             f"Saya yakin ingin menghapus '{nama_map.get(hapus_id, hapus_id)}'",
@@ -228,9 +237,17 @@ with tab_hapus:
         )
         if st.button("Hapus anggota ini", type="primary", disabled=not yakin):
             nama_dihapus = nama_map.get(hapus_id, hapus_id)
-            df_hapus = df[df["id"] != hapus_id].copy()
+            # lepas juga semua tautan ke orang ini (pasangan, ayah/ibu anak-anaknya)
+            df_hapus = sheets.remove_member_refs(df[df["id"] != hapus_id], hapus_id)
             ok, pesan = sheets.save_data(df_hapus, deleted_ids=[hapus_id])
             if ok:
-                selesai_simpan(f"{pesan} ({nama_dihapus} dihapus)")
+                pesan = f"{pesan} ({nama_dihapus} dihapus)"
+                # tautan di pengumuman ikut dilepas (teks pengumumannya tetap)
+                n_pengumuman, galat = sheets.remove_announcement_refs(hapus_id)
+                if n_pengumuman:
+                    pesan += f" Tautannya di {n_pengumuman} pengumuman juga sudah dilepas."
+                elif galat:
+                    pesan += f" Catatan: tautan di pengumuman belum bisa dilepas ({galat}); tidak masalah, aplikasi mengabaikannya."
+                selesai_simpan(pesan)
             else:
                 st.error(pesan)

@@ -35,13 +35,26 @@ if status_pilih == "Masih hidup":
 elif status_pilih == "Sudah wafat":
     hasil = hasil[hasil["tanggal_wafat"] != ""]
 
-st.caption(f"Ditemukan {len(hasil)} orang.")
+# Daftar ditampilkan bertahap (25 orang dulu) supaya halaman tetap ringan di HP;
+# batasnya kembali ke awal setiap kali kata kunci / filter diubah.
+PER_HALAMAN = 25
+filter_sekarang = (kata_kunci.strip().lower(), tuple(cabang_pilih), status_pilih)
+if st.session_state.get("cari_filter") != filter_sekarang:
+    st.session_state["cari_filter"] = filter_sekarang
+    st.session_state["cari_batas"] = PER_HALAMAN
+batas = st.session_state.get("cari_batas", PER_HALAMAN)
+
+tampil = hasil.sort_values("nama_lengkap").head(batas)
+keterangan = f"Ditemukan {len(hasil)} orang."
+if len(hasil) > len(tampil):
+    keterangan += f" Ditampilkan {len(tampil)} dulu; ketik nama untuk mempersempit pencarian."
+st.caption(keterangan)
 st.markdown("---")
 
 if hasil.empty:
     st.info("Tidak ada anggota yang cocok. Coba ubah kata kunci atau filter.")
 else:
-    for _, row in hasil.sort_values("nama_lengkap").iterrows():
+    for _, row in tampil.iterrows():
         c1, c2, c3 = st.columns([1, 4, 1])
         with c1:
             st.image(sheets.photo_or_placeholder(row["foto_url"], row["nama_lengkap"]), width=64)
@@ -57,3 +70,13 @@ else:
                 st.session_state["selected_id"] = row["id"]
                 st.switch_page("pages/3_Detail_Anggota.py")
         st.divider()
+
+    sisa = len(hasil) - len(tampil)
+    if sisa > 0:
+        if st.button(
+            f"⬇️ Tampilkan {min(PER_HALAMAN, sisa)} orang lagi (masih ada {sisa})",
+            key="cari_lagi",
+            width="stretch",
+        ):
+            st.session_state["cari_batas"] = batas + PER_HALAMAN
+            st.rerun()

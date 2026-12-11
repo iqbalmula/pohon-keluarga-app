@@ -40,6 +40,8 @@ safar/haji, aqiqah) — satu baris = satu pengumuman:
 """
 from __future__ import annotations
 
+import base64
+import html
 import re
 from pathlib import Path
 
@@ -207,10 +209,19 @@ def _normalize(df: pd.DataFrame, columns: list[str] = COLUMNS) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+def _fetch(name: str, columns: list[str], csv: Path, force_refresh: bool) -> pd.DataFrame:
+    """Baca satu sheet (atau CSV demo). Melempar exception kalau gagal."""
+    if using_gsheets():
+        df = _read_sheet(name) if force_refresh else _read_sheet_cached(name)
+    else:
+        df = pd.read_csv(csv, dtype=str) if csv.exists() else pd.DataFrame(columns=columns)
+    return _normalize(df, columns)
+
+
 def _load(name: str, columns: list[str], csv: Path, force_refresh: bool, strict: bool, label: str) -> pd.DataFrame:
     if using_gsheets():
         try:
-            df = _read_sheet(name) if force_refresh else _read_sheet_cached(name)
+            return _fetch(name, columns, csv, force_refresh)
         except Exception as e:
             st.error(
                 f"Gagal membaca {label} dari Google Sheets. Pastikan sheet '{name}' ada dan "
@@ -219,10 +230,8 @@ def _load(name: str, columns: list[str], csv: Path, force_refresh: bool, strict:
             if strict:
                 st.info("Halaman ini dihentikan supaya tidak ada data yang tertimpa. Coba muat ulang (F5) sebentar lagi.")
                 st.stop()
-            df = pd.DataFrame(columns=columns)
-        return _normalize(df, columns)
-    df = pd.read_csv(csv, dtype=str) if csv.exists() else pd.DataFrame(columns=columns)
-    return _normalize(df, columns)
+            return _normalize(pd.DataFrame(columns=columns), columns)
+    return _fetch(name, columns, csv, force_refresh)
 
 
 def _save_csv(df: pd.DataFrame, csv: Path) -> tuple[bool, str]:
@@ -333,11 +342,52 @@ def set_spouses(df: pd.DataFrame, pid: str, pasangan: list[str]) -> pd.DataFrame
     return df
 
 
+def remove_member_refs(df: pd.DataFrame, pid: str) -> pd.DataFrame:
+    """Lepas semua tautan ke `pid` (dipakai saat menghapus anggota): dihapus dari
+    daftar pasangan orang lain, dan kolom ayah/ibu anak-anaknya dikosongkan."""
+    df = df.copy()
+    df["id_pasangan"] = df["id_pasangan"].map(lambda v: ",".join(x for x in split_ids(v) if x != pid))
+    for kolom in ("id_ayah", "id_ibu"):
+        df.loc[df[kolom].astype(str).str.strip() == pid, kolom] = ""
+    return df
+
+
+def remove_announcement_refs(pid: str) -> tuple[int, str]:
+    """Lepas `pid` dari kolom id_terkait_anggota semua pengumuman.
+
+    Mengembalikan (jumlah pengumuman yang dibersihkan, pesan galat atau "").
+    Isi pengumuman (teks, nama) tidak diubah.
+    """
+    try:
+        dfp = _fetch(WORKSHEET_NAME_PENGUMUMAN, PENGUMUMAN_COLUMNS, SAMPLE_CSV_PENGUMUMAN, force_refresh=True)
+    except Exception as e:
+        return 0, f"gagal membaca pengumuman: {e}"
+    kena = dfp["id_terkait_anggota"].map(lambda v: pid in split_ids(v))
+    if not kena.any():
+        return 0, ""
+    dfp.loc[kena, "id_terkait_anggota"] = dfp.loc[kena, "id_terkait_anggota"].map(
+        lambda v: ",".join(x for x in split_ids(v) if x != pid)
+    )
+    ok, pesan = save_announcements(dfp)
+    return (int(kena.sum()), "") if ok else (0, pesan)
+
+
 def photo_or_placeholder(url: str, nama: str) -> str:
+    """Tautan foto, atau gambar inisial nama kalau belum ada foto.
+
+    Gambar inisial dibuat langsung (SVG data URI), tidak diunduh dari internet,
+    supaya daftar berisi ratusan orang tetap ringan dibuka di HP.
+    """
     if url and str(url).strip():
         return str(url).strip()
-    huruf = (nama or "?").strip()[:1].upper() or "?"
-    return f"https://placehold.co/300x300/e9ecef/495057?text={huruf}"
+    huruf = html.escape((nama or "?").strip()[:1].upper() or "?")
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">'
+        '<rect width="300" height="300" fill="#e9ecef"/>'
+        '<text x="150" y="150" dy=".35em" text-anchor="middle" font-family="Arial, sans-serif" '
+        f'font-size="140" fill="#495057">{huruf}</text></svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
 
 
 def load_announcements(force_refresh: bool = False, strict: bool = False) -> pd.DataFrame:
