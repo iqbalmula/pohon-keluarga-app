@@ -45,10 +45,14 @@ def form_anggota(existing: pd.Series | None, form_key: str):
             value=e["tanggal_lahir"],
         )
     with c4:
-        sudah_wafat = st.checkbox("Sudah meninggal dunia", value=bool(e["tanggal_wafat"]))
-        tanggal_wafat = ""
-        if sudah_wafat:
-            tanggal_wafat = st.text_input("Tanggal wafat", value=e["tanggal_wafat"])
+        # Selalu ditampilkan (tanpa kotak centang): widget di dalam st.form tidak
+        # memicu rerun, jadi kolom yang baru muncul setelah dicentang tidak pernah
+        # tampil dan tanggalnya tersimpan kosong.
+        tanggal_wafat = st.text_input(
+            "Tanggal wafat (kosongkan jika masih hidup)",
+            value=e["tanggal_wafat"],
+            placeholder="mis. 2019-03-14 atau hanya '2019'",
+        )
 
     pekerjaan = st.text_input("Pekerjaan", value=e["pekerjaan"])
     kontak = st.text_input("Kontak (no. HP / email, opsional)", value=e["kontak"])
